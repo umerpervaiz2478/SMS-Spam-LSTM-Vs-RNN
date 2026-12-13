@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Spam Detector — SimpleRNN vs LSTM</title>
+<meta name="description" content="Deep learning SMS spam detector comparing SimpleRNN and LSTM, running fully in your browser with TensorFlow.js.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+</head>
+<body>
+<div class="bg-glow glow-a"></div>
+<div class="bg-glow glow-b"></div>
+<div class="bg-glow glow-c"></div>
+
+<div class="wrap">
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <div class="logo-ring">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2.5 4.5 5.2v5.6c0 4.9 3.2 8.6 7.5 10.2 4.3-1.6 7.5-5.3 7.5-10.2V5.2L12 2.5Z"
+              fill="url(#shieldGrad)" opacity="0.95"/>
+        <path d="m8.6 12.1 2.3 2.3 4.5-4.7" stroke="#fff" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round"/>
+        <defs>
+          <linearGradient id="shieldGrad" x1="4" y1="3" x2="20" y2="21">
+            <stop offset="0" stop-color="#3b82f6"/>
+            <stop offset="0.55" stop-color="#8b5cf6"/>
+            <stop offset="1" stop-color="#14b8a6"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <h1>SMS <span class="grad-text">Spam Detector</span></h1>
+    <p class="subtitle">Two deep learning models — <strong>SimpleRNN</strong> and
+      <strong>LSTM</strong> — trained on the UCI SMS Spam Collection and running
+      entirely in your browser. Paste any message and watch both models judge it.</p>
+    <div class="stat-row">
+      <div class="stat glass">
+        <span class="stat-num blue">96.98%</span>
+        <span class="stat-label">SimpleRNN accuracy</span>
+      </div>
+      <div class="stat glass">
+        <span class="stat-num teal">97.11%</span>
+        <span class="stat-label">LSTM accuracy</span>
+      </div>
+      <div class="stat glass">
+        <span class="stat-num">5,574</span>
+        <span class="stat-label">Dataset messages</span>
+      </div>
+      <div class="stat glass">
+        <span class="stat-num">762</span>
+        <span class="stat-label">Held-out test set</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== ANALYZER ===================== -->
+  <section class="card glass analyzer">
+    <div class="card-head">
+      <h2>Analyze a message</h2>
+      <span class="live-dot" id="modelStatus"><i></i>Loading models…</span>
+    </div>
+    <textarea id="sms" rows="4" maxlength="1000"
+      placeholder="Type or paste an SMS here… e.g. Congratulations! You have won a free prize. Call now to claim your reward"></textarea>
+    <div class="analyzer-row">
+      <span class="counter" id="counter">0 characters</span>
+      <button id="check" disabled>
+        <span class="btn-label">Analyze Message</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+    <div id="cleaned" class="cleaned" hidden></div>
+    <div class="examples">
+      <p>Try a real test message <span>(tag = true label in the dataset)</span></p>
+      <div id="chips"></div>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section class="results">
+    <article class="model-card glass rnn" id="card-rnn">
+      <div class="model-head">
+        <span class="model-badge blue">Model 1</span>
+        <h3>SimpleRNN</h3>
+        <p>Embedding 128 → SimpleRNN 64 → Dropout 0.3 → Sigmoid</p>
+      </div>
+      <div class="verdict" id="rnn-verdict">—</div>
+      <div class="conf" id="rnn-conf">Waiting for a message</div>
+      <div class="bars" id="rnn-bars"></div>
+    </article>
+
+    <article class="model-card glass lstm" id="card-lstm">
+      <div class="model-head">
+        <span class="model-badge teal">Model 2</span>
+        <h3>LSTM</h3>
+        <p>Embedding 128 → LSTM 64 → Dropout 0.3 → Sigmoid</p>
+      </div>
+      <div class="verdict" id="lstm-verdict">—</div>
+      <div class="conf" id="lstm-conf">Waiting for a message</div>
+      <div class="bars" id="lstm-bars"></div>
+    </article>
+  </section>
+
+  <!-- ===================== ONE-CLICK TESTING ===================== -->
+  <section class="card glass">
+    <div class="card-head">
+      <h2>One-click testing</h2>
+      <button id="runTests" class="run-btn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/>
+        </svg>
+        <span>Run All Tests</span>
+      </button>
+    </div>
+    <p class="note" style="margin-top:0">12 real messages from the held-out test set
+      (6 spam, 6 ham) that neither model saw during training. One click runs every
+      message through both models and scores them against the true labels.
+      Click any row to load that message into the analyzer above.</p>
+    <div id="testSummary" class="test-summary" hidden></div>
+    <div class="table-scroll">
+      <table class="compare test-table" id="testTable" hidden>
+        <thead>
+          <tr><th>#</th><th>Message</th><th>True</th>
+              <th class="blue">SimpleRNN</th><th class="teal">LSTM</th></tr>
+        </thead>
+        <tbody id="testRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== COMPARISON ===================== -->
+  <section class="card glass">
+    <h2 class="section-title">Model comparison <span>· held-out test set, 762 messages</span></h2>
+    <div class="table-scroll">
+      <table class="compare">
+        <thead>
+          <tr><th>Metric</th><th class="blue">SimpleRNN</th><th class="teal">LSTM</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Accuracy</td><td>96.98%</td><td><strong>97.11%</strong></td></tr>
+          <tr><td>Macro F1</td><td>0.927</td><td><strong>0.930</strong></td></tr>
+          <tr><td>Spam precision</td><td>84.78%</td><td><strong>85.71%</strong></td></tr>
+          <tr><td>Spam recall</td><td>89.66%</td><td>89.66%</td></tr>
+          <tr><td>Spam F1</td><td>0.872</td><td><strong>0.876</strong></td></tr>
+          <tr><td>Ham F1</td><td>0.983</td><td><strong>0.984</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cm-row">
+      <div class="cm">
+        <h4 class="blue">SimpleRNN confusion matrix</h4>
+        <div class="cm-grid">
+          <span class="cm-corner"></span><span class="cm-head">Pred. ham</span><span class="cm-head">Pred. spam</span>
+          <span class="cm-head">True ham</span><span class="cm-cell good">661</span><span class="cm-cell bad">14</span>
+          <span class="cm-head">True spam</span><span class="cm-cell bad">9</span><span class="cm-cell good">78</span>
+        </div>
+      </div>
+      <div class="cm">
+        <h4 class="teal">LSTM confusion matrix</h4>
+        <div class="cm-grid">
+          <span class="cm-corner"></span><span class="cm-head">Pred. ham</span><span class="cm-head">Pred. spam</span>
+          <span class="cm-head">True ham</span><span class="cm-cell good">662</span><span class="cm-cell bad">13</span>
+          <span class="cm-head">True spam</span><span class="cm-cell bad">9</span><span class="cm-cell good">78</span>
+        </div>
+      </div>
+    </div>
+    <p class="note">Both models catch 78 of 87 spam messages. LSTM edges ahead on accuracy
+      and precision, flagging one fewer legitimate message as spam. A majority-class
+      baseline (always predicting “ham”) would score 88.58% — both models beat it by
+      more than 8 points while actually detecting spam.</p>
+  </section>
+
+  <!-- ===================== HOW IT WORKS ===================== -->
+  <section class="card glass">
+    <h2 class="section-title">How it works</h2>
+    <ol class="steps">
+      <li><span class="step-num">1</span>
+        <div><strong>Clean</strong><p>Lowercase the message, strip links, emails, digits and
+        punctuation, collapse repeated letters (<em>freeee → free</em>).</p></div></li>
+      <li><span class="step-num">2</span>
+        <div><strong>Tokenize</strong><p>Each word maps to an ID from a 6,336-word vocabulary
+        learned on the training split only; unseen words become <em>&lt;OOV&gt;</em>.</p></div></li>
+      <li><span class="step-num">3</span>
+        <div><strong>Pad</strong><p>Sequences are pre-padded to length 33 so the real words sit
+        right before the recurrent layer’s final state.</p></div></li>
+      <li><span class="step-num">4</span>
+        <div><strong>Embed &amp; read</strong><p>A 128-dimensional embedding (trained from
+        scratch) feeds a 64-unit SimpleRNN or LSTM that reads the message word by word.</p></div></li>
+      <li><span class="step-num">5</span>
+        <div><strong>Decide</strong><p>A sigmoid output gives P(spam). At 50% or above the
+        verdict is <strong class="spam-text">SPAM</strong>, otherwise
+        <strong class="ham-text">HAM</strong>.</p></div></li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Dataset: <a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection"
+      target="_blank" rel="noopener">UCI SMS Spam Collection</a> ·
+      Models run 100% in your browser with TensorFlow.js — no message ever leaves this page.</p>
+  </footer>
+</div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
