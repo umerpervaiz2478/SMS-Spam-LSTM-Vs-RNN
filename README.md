@@ -88,17 +88,7 @@ python -m http.server 8000
 
 Then open the printed URL in your browser.
 
-## Deploy on Vercel
 
-This is a static site — no build step.
-
-1. Push this folder to a GitHub repository.
-2. On [vercel.com](https://vercel.com), choose **Add New → Project** and import
-   the repository.
-3. Framework Preset: **Other**. Leave Build Command and Output Directory empty.
-4. Click **Deploy**. Done — every push to the main branch redeploys automatically.
-
-Alternatively, from this folder: `npx vercel --prod`
 
 ## Retrain the models
 
