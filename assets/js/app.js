@@ -182,6 +182,21 @@ function updateCounter() {
 
 document.getElementById("check").addEventListener("click", predict);
 document.getElementById("runTests").addEventListener("click", runTests);
+
+// Mobile navbar toggle
+const navToggle = document.getElementById("navToggle");
+const navLinks = document.getElementById("navLinks");
+navToggle.addEventListener("click", () => {
+  const open = navLinks.classList.toggle("open");
+  navToggle.classList.toggle("open", open);
+  navToggle.setAttribute("aria-expanded", String(open));
+});
+navLinks.querySelectorAll("a").forEach((a) =>
+  a.addEventListener("click", () => {
+    navLinks.classList.remove("open");
+    navToggle.classList.remove("open");
+    navToggle.setAttribute("aria-expanded", "false");
+  }));
 document.getElementById("sms").addEventListener("input", updateCounter);
 document.getElementById("sms").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) predict();
